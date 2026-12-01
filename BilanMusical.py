@@ -4,7 +4,6 @@ class BilanMusical:
 
     #Initialise le bilan musical avec la collection musicale
     def __init__(self, collection):
-        self.collection = collection
         self.analyseur = AnalyseurStatistique(collection)
 
     #Retourne les années pendant lesquelles l'utilisateur possède des écoutes.
@@ -107,7 +106,9 @@ class BilanMusical:
         #Reprend la méthode définie dans la classe AnalyseurStatistique pour obtenir le top 5 des chansons les plus écoutés.
         return self.analyseur.top_chansons(n, ecoutes)
 
-
+    #Retourne un dictionnaire contenant deux listes, car c'est plus clair
+    #de récupérer chaque liste avec son nom (ex: repartition["artistes"])
+    #plutôt qu'avec un indice (ex: repartition[0]).
     def repartition_artistes(self, ecoutes):
 
         #Récupère le top 5 des artistes
@@ -142,6 +143,8 @@ class BilanMusical:
         return {"artistes": artistes, "ecoutes": nombres}
 
     #Regroupe les stats de base du Wrapped dans un dictionnaire.
+    #Retourne un dictionnaire pour regrouper les 4 statistiques et permettre
+    #de récupérer facilement chaque valeur grâce à sa clé plutôt qu'à un indice.
     def calculer_statistiques(self, ecoutes):
 
         statistiques = {

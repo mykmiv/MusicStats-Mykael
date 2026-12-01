@@ -464,17 +464,17 @@ class PageWrapped(ctk.CTkFrame):
         if self.utilisateur is None:
             return
 
-        #Récupère les écoutes de la période sélectionné.
-        self.ecoutes = self.bilan.filtrer_ecoutes(self.utilisateur, self.annee, self.mois)
-
-        #Récupère le dictionnaire des stats.
-        statistiques = self.bilan.calculer_statistiques(self.ecoutes)
-
-        #Affiche le nombre d'écoutes.
-        self.label_ecoutes.configure(text=str(statistiques["nombre_ecoutes"]))
-
         #Affiche le nom de l'utilisateur dans le titre.
         self.titre.configure(text="MusicStats Wrapped de " + self.utilisateur.nom)
+
+        #Récupère les écoutes de la période sélectionné.
+        self.ecoutes = self.bilan.filtrer_ecoutes(self.utilisateur, self.annee, self.mois)
+        
+        #Récupère le dictionnaire des stats.
+        statistiques = self.bilan.calculer_statistiques(self.ecoutes)
+        
+        #Affiche le nombre d'écoutes.
+        self.label_ecoutes.configure(text=str(statistiques["nombre_ecoutes"]))
 
         #Affiche le nom de la période dans le sous-titre.
         if self.type_bilan == "Annuel":
@@ -627,6 +627,9 @@ class PageWrapped(ctk.CTkFrame):
             self.label_details_minutes.configure(text=str(minutes) + " minutes " + "\nRang : " + str(resultat_minutes["position"]) + " sur " + str(resultat_minutes["total"]) + " utilisateurs")
 
     #Prépare les stats et les classements du Wrapped pour le CSV.
+    #Utilise une liste de dictionnaires plutôt qu'une liste de listes
+    #pour que Pandas utilise directement les clés des dictionnaires
+    #comme noms de colonnes lors de la création du DataFrame.
     def preparer_donnees_export(self):
 
         #Crée une liste pour enregistrer chaque ligne du CSV.
