@@ -16,9 +16,7 @@ class BilanMusical:
         for ecoute in utilisateur.ecoutes:
 
             #Récupère l'année de l'écoute.
-            annee = ecoute.date_heure.year #date_heure = Attribut d'un objet Ecoute qui contient un Timestamp / year = Attribut de Timestamp de Pandas.
-
-            #Ajoute l'année à la liste en évitant les doublons.
+            annee = ecoute.date_heure.year #La date du CSV a été transformée en Timestamp Pandas avec pd.to_datetime() dans la méthode lire_fichier() de GestionnaireCSV.
             if annee not in annees:
                 annees.append(annee)
 
@@ -32,7 +30,7 @@ class BilanMusical:
         for ecoute in utilisateur.ecoutes:
 
             #Vérifie si l'écoute apparrtient à l'année sélectionné.
-            if ecoute.date_heure.year == annee: #date_heure = Attribut d'un objet Ecoute qui contient un Timestamp / year = Attribut de Timestamp de Pandas.
+            if ecoute.date_heure.year == annee: #La date du CSV a été transformée en Timestamp Pandas avec pd.to_datetime() dans la méthode lire_fichier() de GestionnaireCSV.
                 mois_ecoute = ecoute.date_heure.month
 
                 #Ajoute le mois à la liste en évitant les doublons.
@@ -112,9 +110,8 @@ class BilanMusical:
 
     def repartition_artistes(self, ecoutes):
 
-        #Récupère le toop 5 des artistes
+        #Récupère le top 5 des artistes
         classement = self.top_artistes(ecoutes)
-
 
         #Crée les listes nécessaires au diagramme circulaire.
         artistes = []

@@ -12,10 +12,10 @@ class ClassementUtilisateurs:
         for ecoute in self.collection.ecoutes:
 
             #Vérifie si l'écoute appartient à l'année sélectionnée.
-            if ecoute.date_heure.year == annee:
+            if ecoute.date_heure.year == annee: #La date du CSV a été transformée en Timestamp Pandas avec pd.to_datetime() dans la méthode lire_fichier() de GestionnaireCSV.
 
                 #Vérifie le mois ou conserve toute l'année si mois est None:
-                if mois is None or ecoute.date_heure.month == mois:
+                if mois is None or ecoute.date_heure.month == mois: #La date du CSV a été transformée en Timestamp Pandas avec pd.to_datetime() dans la méthode lire_fichier() de GestionnaireCSV.
                     ecoutes.append(ecoute)
 
         return ecoutes
@@ -131,6 +131,8 @@ class ClassementUtilisateurs:
                 #Additionne la durée à celle du user.
                 durees[ecoute.utilisateur] += ecoute.chanson.duree
 
+                #Compte le nombre d'écoutes ayant une durée connue pour vérifier
+                #qu'au moins une durée est disponible avant de calculer le classement.
                 nombre_durees += 1
 
         #Ne calcul pas de classement si aucune durée n'est dispo.

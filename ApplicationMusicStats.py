@@ -116,8 +116,6 @@ class ApplicationMusicStats(ctk.CTk):
         self.bouton_wrapped = ctk.CTkButton(self.menu, text="Wrapped", command=self.afficher_wrapped)
         self.bouton_wrapped.pack(pady=10, padx=15, fill="x")
 
-
-
         #Associe chaque nom de page à son bouton.
         self.boutons = {"dashboard": self.bouton_dashboard,
                         "profils": self.bouton_profils,

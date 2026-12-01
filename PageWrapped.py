@@ -176,12 +176,15 @@ class PageWrapped(ctk.CTkFrame):
             self.cadre_classements.grid_columnconfigure(colonne, weight=1)
 
         #Crée la case du classement de la chanson préféré.
+        #Récupère les deux labels retournés par creer_case_classement() pour pouvoir modifier leur texte plus tard.
         self.label_top_chanson, self.label_details_chanson = self.creer_case_classement("Chanson préférée", 0)
 
         #Crée la case du classement de l'artiste préféré.
+        #Récupère les deux labels retournés par creer_case_classement() pour pouvoir modifier leur texte plus tard.
         self.label_top_artiste, self.label_details_artiste = self.creer_case_classement("Artiste préféré", 1)
 
         #Crée la case du classement des écoutes.
+        #Récupère les deux labels retournés par creer_case_classement() pour pouvoir modifier leur texte plus tard.
         self.label_top_minutes, self.label_details_minutes = self.creer_case_classement("Minutes d'écoute", 2)
 
 
@@ -339,6 +342,8 @@ class PageWrapped(ctk.CTkFrame):
         self.changer_mois(valeurs[0])
 
     #Affiche les users correspondant au texte recherché.
+    #Le paramètre evenement est nécessaire car bind() transmet automatiquement
+    #un événement à la méthode, même si on ne l'utilise pas.
     def actualiser_suggestions(self, evenement):
 
         #Effaceles anciennes suggestions du premier element au denier "end".
@@ -371,27 +376,32 @@ class PageWrapped(ctk.CTkFrame):
 
         if nombre > 0:
 
-            self.liste_suggestions.configure(height=nombre) #Ajuste la hauteur de la liste selon le nombre de suggestions.
-
+            #Ajuste la hauteur de la liste selon le nombre de suggestions.
+            self.liste_suggestions.configure(height=nombre)
             self.liste_suggestions.pack(before=self.label_message, anchor="w", padx=45, pady=(0, 5)) #"Before"Place la liste des suggestions avant self.label_message verticalement donc plus haut ds la page.
         else:
             self.liste_suggestions.pack_forget() #Cache la liste si aucune suggestion n'est trouvée.
 
     #Sélectionne un user parmi les suggestions.
+    #Le paramètre evenement est nécessaire car bind() transmet automatiquement
+    #un événement quand une suggestion est sélectionnée, même si on ne l'utilise pas.
     def selectionner_suggestion(self, evenement):
 
         #Récupère la position de la suggestion sélectionnée.
-        selection = self.liste_suggestions.curselection() #La méthode curselection() de l'objet tk.Listbox récupère l'indice de la suggestion sélectionnée sous forme de tuple.
+        #curselection() récupère l'indice de l'élément sélectionné dans la Listbox
+        #sous forme de tuple avec seulement un element ds le tuple. Tkinter sait 
+        #quel élément a été sélectionné après le clic, c'est grader en memoire par Tkinter.
+        selection = self.liste_suggestions.curselection() 
 
         if len(selection) == 0:
             return
 
         #Récupère le nom de l'utilisateur sélectionné.
-        nom = self.liste_suggestions.get(selection[0])
+        nom = self.liste_suggestions.get(selection[0]) #curselection() retourne un tuple contenant les indices sélectionnés.si un seul élément est sélectionné, le tuple contient un seul indice, par exemple (1,).
 
         #Remplace le texte de la recherche par le nom sélectionné.
         self.champ_recherche.delete(0, "end")
-        self.champ_recherche.insert(0, nom)
+        self.champ_recherche.insert(0, nom) #0 est la position ou on insert le nom.
 
         #Cache les suggestions.
         self.liste_suggestions.pack_forget()
@@ -510,14 +520,15 @@ class PageWrapped(ctk.CTkFrame):
             message.pack(pady=20)
             return
 
-        #Récupère les données de répartition des artistes.
+        #Récupère un dictionnaire contenant la liste des noms des artistes
+        #et la liste de leurs nombres d'écoutes pour créer le graphique circulaire.
         repartition = self.bilan.repartition_artistes(self.ecoutes)
 
         #Crée le graph circulaire des artistes.
         graph_artistes = self.graphiques.graphique_repartition_artistes_wrapped(repartition)
 
         #Met le graph ds le cadre de Wrapped.
-        self.canvas_artistes = FigureCanvasTkAgg(graph_artistes, master=self.cadre_graph_artistes)
+        self.canvas_artistes = FigureCanvasTkAgg(graph_artistes, master=self.cadre_graph_artistes) #master indique dans quel cadre mettre l'objet donner a FigureCanvas.
 
         #Dessine et affiche le graph.
         self.canvas_artistes.draw()
@@ -562,7 +573,7 @@ class PageWrapped(ctk.CTkFrame):
 
         #Récupère la chanson la plus écouté pendant la période.
         classement_chansons = self.bilan.top_chansons(self.ecoutes, 1) #1 pour récupérer seulement la première chanson.
-        chanson = classement_chansons[0][0] #Récupère l'objet Chanson de la première position. Premier 0 pour premier tupe et deuxieme 0 pour premier element du tuple donc la chanson.
+        chanson = classement_chansons[0][0] #Récupère l'objet Chanson de la première position. Premier 0 pour premier tuple et deuxieme 0 pour premier element du tuple donc la chanson (le deuxieme element du tuple est nb ecoute de la chanson).
 
         #Calcul la position parmi les user qui ont écouté la chanson.
         resultat_chanson = self.classement.classement_chanson(self.utilisateur, chanson, self.annee, self.mois)
@@ -574,7 +585,6 @@ class PageWrapped(ctk.CTkFrame):
         else:
             #Affiche le pourcentage du classement si plus de un utilisateur.
             self.label_top_chanson.configure(text="Top " + str(resultat_chanson["pourcentage"]) + "%")
-
 
         #Affiche le nom de la chanson et la position de l'utilisateur.
         self.label_details_chanson.configure(text=chanson.titre + " - " + chanson.artiste.nom + "\nRang : " + str(resultat_chanson["position"]) + " sur " + str(resultat_chanson["total"]) + " utilisateurs")
