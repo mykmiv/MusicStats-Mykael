@@ -43,314 +43,6 @@ class PageWrapped(ctk.CTkFrame):
         self.ecoutes = []
         self.creer_interface()
 
-    #Crée une case pour afficher le titre et la valeur d'une stats.
-    def creer_case_statistiques(self, titre, ligne , colonne):
-
-        #Crée le cadre de la stats.
-        cadre = ctk.CTkFrame(self.cadre_statistiques)
-        cadre.grid(row=ligne, column=colonne, padx=10, pady=10, sticky="nsew")
-
-        #Affiche le titre de la statistique.
-        label_titre = ctk.CTkLabel(cadre, text=titre)
-        label_titre.pack(pady=(10, 0))
-
-        #Crée une étiquette pour afficher la valeur de la statistique.
-        #Son texte sera modifié plus tard dans afficher_bilan() avec configure().
-        label_valeur = ctk.CTkLabel(cadre, text="-", font=("Arial", 30, "bold"))
-        label_valeur.pack(pady=10)
-
-        #Retourne l'étiquette pour pouboir modifier la valeur.
-        return label_valeur
-
-    #Crée une case pour afficher le classement d'un utilisateur.
-    def creer_case_classement(self, titre, colonne):
-
-        #Crée le cadre de la case.
-        cadre = ctk.CTkFrame(self.cadre_classements)
-        cadre.grid(row=0, column=colonne, padx=10, pady=10, sticky="nsew")
-
-        #Affiche le titre du classement.
-        label_titre = ctk.CTkLabel(cadre, text=titre, font=("Arial", 15, "bold"))
-        label_titre.pack(pady=(15, 0))
-
-        #Crée le label pour afficher le pourcentage.
-        label_top = ctk.CTkLabel(cadre, text="-", font=("Arial", 30, "bold"))
-        label_top.pack(pady=5)
-
-        #Crée le label pour afficher le nom et la position.
-        label_details = ctk.CTkLabel(cadre, text="-", font=("Arial", 13), wraplength=200, justify="center")
-        label_details.pack(pady=(0, 15), padx=10)
-
-        #Retourne les 2 labels pour pouvoir modifier leurs texte.
-        return label_top, label_details
-
-    #Calcul et affcihe les stats de la période sélectionné.
-    def afficher_bilan(self):
-
-        #Vérifie si un user est sélectionné.
-        if self.utilisateur is None:
-            return
-
-        #Récupère les écoutes de la période sélectionné.
-        self.ecoutes = self.bilan.filtrer_ecoutes(self.utilisateur, self.annee, self.mois)
-
-        #Récupère le dictionnaire des stats.
-        statistiques = self.bilan.calculer_statistiques(self.ecoutes)
-
-        #Affiche le nombre d'écoutes.
-        self.label_ecoutes.configure(text=str(statistiques["nombre_ecoutes"]))
-
-        #Affiche le nom de l'utilisateur dans le titre.
-        self.titre.configure(text="MusicStats Wrapped de " + self.utilisateur.nom)
-
-        #Affiche le nom de la période dans le sous-titre.
-        if self.type_bilan == "Annuel":
-            self.sous_titre.configure(text="Bilan annuel - " + str(self.annee))
-        else:
-            self.sous_titre.configure(text="Bilan mensuel - " + str(self.annee) + " / " + str(self.mois))
-
-        #Affiche le nombre de minutes avec 2 décimales.
-        self.label_minutes.configure(text=str(round(statistiques["nombre_minutes"], 2)))
-
-        #Affiche le nombre d'artistes différents.
-        self.label_artistes.configure(text=str(statistiques["nombre_artistes"]))
-        
-        #Affiche les nombre de chansons différentes.
-        self.label_chansons.configure(text=str(statistiques["nombre_chansons"]))
-
-        #Met à jour les graph de la période.
-        self.afficher_graphiques()
-
-        #Met à jour les 3 classements de la période.
-        self.afficher_classements()
-
-        #Active le bouton pour exporter si la période contient des écoutes.
-        if len(self.ecoutes) > 0:
-            self.bouton_export.configure(state="normal")
-        else:
-            self.bouton_export.configure(state="disabled")
-
-    #Change le type de bilan entre mensuel et annuel.
-    def changer_type_bilan(self, type_bilan):
-
-        #Enregistre le type de bilan sélectionné.
-        self.type_bilan = type_bilan
-
-        #Vérifie si un utilisateur et une année sont sélectionnés.
-        if self.utilisateur is None or self.annee is None:
-            return
-
-        #Met à jour le bilan selon le type choisi.
-        self.changer_annee(str(self.annee))
-
-    #Met à jour le bilan quand le user change de mois.
-    def changer_mois(self, mois):
-
-        #Change le mois sélevtionné en un nombre entier pour
-        # pouvoir l'utiliser dans les calculs.
-        self.mois = int(mois)
-
-        #Met à jour les stats.
-        self.afficher_bilan()
-
-    #Met à jour les mois disponibles pour l'année sélectionné.
-    def changer_annee(self, annee):
-
-        #Change l'année sélectionné en nombre entier.
-        self.annee = int(annee)
-
-        #Vérifie si l'utilisateur veut un bilan annuel.
-        if self.type_bilan == "Annuel":
-
-            #Aucun mois pour un bilan annuel.
-            self.mois = None
-
-            #Désactive le menu des mois.
-            self.menu_mois.configure(state="disabled")
-
-            #Affiche "Toute l'année" sur le bouton.
-            self.menu_mois.set("Toute l'année")
-
-            #Affiche le bilan annuel.
-            self.afficher_bilan()
-            return
-
-        #Récupère les mois disponibles pour cette année.
-        mois = self.bilan.mois_disponibles(self.utilisateur, self.annee)
-
-        valeurs = []
-
-        #Convertit les numéros de mois en chaine de catactères.
-        for numero in mois:
-            valeurs.append(str(numero))
-
-        #Met à jour le menu des mois.
-        self.menu_mois.configure(values=valeurs, state="normal")
-
-        #Sélectionne le premier mois dispo.
-        self.menu_mois.set(valeurs[0])
-
-        #Met à jour le bilan.
-        self.changer_mois(valeurs[0])
-
-    #Réinitialise les sélections et stats afficher.
-    def mettre_a_jour_bilan(self):
-
-        self.utilisateur = None
-        self.annee = None
-        self.mois = None
-        self.ecoutes = []
-
-        #Réinitialise le menu de années.
-        self.menu_annee.configure(values=["-"], state="disabled")
-        self.menu_annee.set("-")
-
-        #Réinitialise le menu des mois.
-        self.menu_mois.configure(values=["-"], state="disabled")
-        self.menu_mois.set("-")
-
-        #Réinitialise le titre.
-        self.titre.configure(text="MusicStats Wrapped")
-
-        #Réinitialise le sous-titre.
-        self.sous_titre.configure(text="Sélectionnez un utilisateur et une période pour afficher le bilan.")
-
-        #Efface les stats afficher.
-        self.label_ecoutes.configure(text="-")
-        self.label_minutes.configure(text="-")
-        self.label_artistes.configure(text="-")
-        self.label_chansons.configure(text="-")
-
-        #Réinitialise les 3 pourcentages.
-        self.label_top_chanson.configure(text="-")
-        self.label_top_artiste.configure(text="-")
-        self.label_top_minutes.configure(text="-")
-
-        #Efface les détails des anciens classements.
-        self.label_details_chanson.configure(text="-")
-        self.label_details_artiste.configure(text="-")
-        self.label_details_minutes.configure(text="-")
-
-        # winfo_children() retourne la liste des éléments contenus dans le cadre.
-        # Parcourt cette liste et supprime chaque élément avec destroy(). 
-        for graph in self.cadre_graph_artistes.winfo_children():
-            graph.destroy()
-
-        for graph in self.cadre_graph_chansons.winfo_children():
-            graph.destroy()
-
-        #Désactive le bouton pour exporter quand on réinitialise le bilan.
-        self.bouton_export.configure(state="disabled")
-
-    #Affiche les users correspondant au texte recherché.
-    def actualiser_suggestions(self, evenement):
-
-        #Effaceles anciennes suggestions du premier element au denier "end".
-        self.liste_suggestions.delete(0, "end")
-
-        #Récupère le texte écrit dans la recherche.
-        texte = self.champ_recherche.get().strip().lower() #strip() retire les espaces au début et à la fin du nom.
-
-        #Cache la liste si le champ est vide.
-        if texte == "":
-            self.liste_suggestions.pack_forget() #"Pack_forget()"Cache la liste des suggestions sans la supprimer de l'interface.
-            return
-
-        nombre = 0
-
-        #Parcourt tous les utilisateurs de la collection.
-        for utilisateur in self.collection.utilisateurs.values():
-
-            #Vérifie si le nom de l'utilisateur contient le texte recherché.
-            if texte in utilisateur.nom.lower():
-
-                #Ajoute le nom de l'utilisateur à la liste des suggestions.
-                self.liste_suggestions.insert("end", utilisateur.nom)
-
-                nombre += 1
-
-                #Limite le nombre de suggestions à 5.
-                if nombre >= 5:
-                    break
-
-        if nombre > 0:
-
-            self.liste_suggestions.configure(height=nombre) #Ajuste la hauteur de la liste selon le nombre de suggestions.
-
-            self.liste_suggestions.pack(before=self.label_message, anchor="w", padx=45, pady=(0, 5)) #"Before"Place la liste des suggestions avant self.label_message verticalement donc plus haut ds la page.
-        else:
-            self.liste_suggestions.pack_forget() #Cache la liste si aucune suggestion n'est trouvée.
-
-    #Sélectionne un user parmi les suggestions.
-    def selectionner_suggestion(self, evenement):
-
-        #Récupère la position de la suggestion sélectionnée.
-        selection = self.liste_suggestions.curselection() #La méthode curselection() de l'objet tk.Listbox récupère l'indice de la suggestion sélectionnée sous forme de tuple.
-
-        if len(selection) == 0:
-            return
-
-        #Récupère le nom de l'utilisateur sélectionné.
-        nom = self.liste_suggestions.get(selection[0])
-
-        #Remplace le texte de la recherche par le nom sélectionné.
-        self.champ_recherche.delete(0, "end")
-        self.champ_recherche.insert(0, nom)
-
-        #Cache les suggestions.
-        self.liste_suggestions.pack_forget()
-
-        #Recherche automatiquement ce user.
-        self.rechercher_utilisateur()
-
-    #Rechercher un utilisateur et préparation de ses périodes dispo.
-    def rechercher_utilisateur(self):
-
-        #Récupère le nom écrit dans le champ de recherche.
-        nom = self.champ_recherche.get().strip() #strip() retire les espaces au début et à la fin du nom.
-
-        #Cache les suggestions lorsque une recherche est faite.
-        self.liste_suggestions.pack_forget()
-
-        #Réinitialise le bilan.
-        self.mettre_a_jour_bilan()
-
-        #Recherche l'utilisateur sans tenir compte des majuscules.
-        for utilisateur in self.collection.utilisateurs.values():
-            if utilisateur.nom.lower() == nom.lower():
-                self.utilisateur = utilisateur
-                break
-
-        #Vérifie si un utilisateur a été trouvé.
-        if self.utilisateur is None:
-            self.label_message.configure(text="Utilisateur introuvable.", text_color="red")
-            return
-
-        #Récupère les années dispo.
-        annees = self.bilan.annees_disponibles(self.utilisateur)
-
-        if len(annees) == 0:
-            self.label_message.configure(text="Aucune écoute disponible pour cet utilisateur.", text_color="red")
-            return
-
-        valeurs = []
-
-        #Convertit les années en chaine de caracteres.
-        for annee in annees:
-            valeurs.append(str(annee))
-
-        #Met à jour le menu des années.
-        self.menu_annee.configure(values=valeurs, state="normal")
-
-        #Sélectionne la première année dispo.
-        self.menu_annee.set(valeurs[0])
-
-        #Efface le message d'erreur.
-        self.label_message.configure(text="", text_color="black")
-
-        #Affiche le bilan de la première période dispo.
-        self.changer_annee(valeurs[0])
-
     #Crée les éléments visuels de la page Wrapped.
     def creer_interface(self):
 
@@ -492,6 +184,314 @@ class PageWrapped(ctk.CTkFrame):
         #Crée la case du classement des écoutes.
         self.label_top_minutes, self.label_details_minutes = self.creer_case_classement("Minutes d'écoute", 2)
 
+
+    #Crée une case pour afficher le titre et la valeur d'une stats.
+    def creer_case_statistiques(self, titre, ligne , colonne):
+
+        #Crée le cadre de la stats.
+        cadre = ctk.CTkFrame(self.cadre_statistiques)
+        cadre.grid(row=ligne, column=colonne, padx=10, pady=10, sticky="nsew")
+
+        #Affiche le titre de la statistique.
+        label_titre = ctk.CTkLabel(cadre, text=titre)
+        label_titre.pack(pady=(10, 0))
+
+        #Crée une étiquette pour afficher la valeur de la statistique.
+        #Son texte sera modifié plus tard dans afficher_bilan() avec configure().
+        label_valeur = ctk.CTkLabel(cadre, text="-", font=("Arial", 30, "bold"))
+        label_valeur.pack(pady=10)
+
+        #Retourne l'étiquette pour pouboir modifier la valeur.
+        return label_valeur
+
+    #Crée une case pour afficher le classement d'un utilisateur.
+    def creer_case_classement(self, titre, colonne):
+
+        #Crée le cadre de la case.
+        cadre = ctk.CTkFrame(self.cadre_classements)
+        cadre.grid(row=0, column=colonne, padx=10, pady=10, sticky="nsew")
+
+        #Affiche le titre du classement.
+        label_titre = ctk.CTkLabel(cadre, text=titre, font=("Arial", 15, "bold"))
+        label_titre.pack(pady=(15, 0))
+
+        #Crée le label pour afficher le pourcentage.
+        label_top = ctk.CTkLabel(cadre, text="-", font=("Arial", 30, "bold"))
+        label_top.pack(pady=5)
+
+        #Crée le label pour afficher le nom et la position.
+        label_details = ctk.CTkLabel(cadre, text="-", font=("Arial", 13), wraplength=200, justify="center")
+        label_details.pack(pady=(0, 15), padx=10)
+
+        #Retourne les 2 labels pour pouvoir modifier leurs texte.
+        return label_top, label_details
+
+    #Réinitialise les sélections et stats afficher.
+    def mettre_a_jour_bilan(self):
+
+        self.utilisateur = None
+        self.annee = None
+        self.mois = None
+        self.ecoutes = []
+
+        #Réinitialise le menu de années.
+        self.menu_annee.configure(values=["-"], state="disabled")
+        self.menu_annee.set("-")
+
+        #Réinitialise le menu des mois.
+        self.menu_mois.configure(values=["-"], state="disabled")
+        self.menu_mois.set("-")
+
+        #Réinitialise le titre.
+        self.titre.configure(text="MusicStats Wrapped")
+
+        #Réinitialise le sous-titre.
+        self.sous_titre.configure(text="Sélectionnez un utilisateur et une période pour afficher le bilan.")
+
+        #Efface les stats afficher.
+        self.label_ecoutes.configure(text="-")
+        self.label_minutes.configure(text="-")
+        self.label_artistes.configure(text="-")
+        self.label_chansons.configure(text="-")
+
+        #Réinitialise les 3 pourcentages.
+        self.label_top_chanson.configure(text="-")
+        self.label_top_artiste.configure(text="-")
+        self.label_top_minutes.configure(text="-")
+
+        #Efface les détails des anciens classements.
+        self.label_details_chanson.configure(text="-")
+        self.label_details_artiste.configure(text="-")
+        self.label_details_minutes.configure(text="-")
+
+        # winfo_children() retourne la liste des éléments contenus dans le cadre.
+        # Parcourt cette liste et supprime chaque élément avec destroy(). 
+        for graph in self.cadre_graph_artistes.winfo_children():
+            graph.destroy()
+
+        for graph in self.cadre_graph_chansons.winfo_children():
+            graph.destroy()
+
+        #Désactive le bouton pour exporter quand on réinitialise le bilan.
+        self.bouton_export.configure(state="disabled")
+
+    #Change le type de bilan entre mensuel et annuel.
+    def changer_type_bilan(self, type_bilan):
+
+        #Enregistre le type de bilan sélectionné.
+        self.type_bilan = type_bilan
+
+        #Vérifie si un utilisateur et une année sont sélectionnés.
+        if self.utilisateur is None or self.annee is None:
+            return
+
+        #Met à jour le bilan selon le type choisi.
+        self.changer_annee(str(self.annee))
+
+    #Met à jour le bilan quand le user change de mois.
+    def changer_mois(self, mois):
+
+        #Change le mois sélevtionné en un nombre entier pour
+        # pouvoir l'utiliser dans les calculs.
+        self.mois = int(mois)
+
+        #Met à jour les stats.
+        self.afficher_bilan()
+
+    #Met à jour les mois disponibles pour l'année sélectionné.
+    def changer_annee(self, annee):
+
+        #Change l'année sélectionné en nombre entier.
+        self.annee = int(annee)
+
+        #Vérifie si l'utilisateur veut un bilan annuel.
+        if self.type_bilan == "Annuel":
+
+            #Aucun mois pour un bilan annuel.
+            self.mois = None
+
+            #Désactive le menu des mois.
+            self.menu_mois.configure(state="disabled")
+
+            #Affiche "Toute l'année" sur le bouton.
+            self.menu_mois.set("Toute l'année")
+
+            #Affiche le bilan annuel.
+            self.afficher_bilan()
+            return
+
+        #Récupère les mois disponibles pour cette année.
+        mois = self.bilan.mois_disponibles(self.utilisateur, self.annee)
+
+        valeurs = []
+
+        #Convertit les numéros de mois en chaine de catactères.
+        for numero in mois:
+            valeurs.append(str(numero))
+
+        #Met à jour le menu des mois.
+        self.menu_mois.configure(values=valeurs, state="normal")
+
+        #Sélectionne le premier mois dispo.
+        self.menu_mois.set(valeurs[0])
+
+        #Met à jour le bilan.
+        self.changer_mois(valeurs[0])
+
+    #Affiche les users correspondant au texte recherché.
+    def actualiser_suggestions(self, evenement):
+
+        #Effaceles anciennes suggestions du premier element au denier "end".
+        self.liste_suggestions.delete(0, "end")
+
+        #Récupère le texte écrit dans la recherche.
+        texte = self.champ_recherche.get().strip().lower() #strip() retire les espaces au début et à la fin du nom.
+
+        #Cache la liste si le champ est vide.
+        if texte == "":
+            self.liste_suggestions.pack_forget() #"Pack_forget()"Cache la liste des suggestions sans la supprimer de l'interface.
+            return
+
+        nombre = 0
+
+        #Parcourt tous les utilisateurs de la collection.
+        for utilisateur in self.collection.utilisateurs.values():
+
+            #Vérifie si le nom de l'utilisateur contient le texte recherché.
+            if texte in utilisateur.nom.lower():
+
+                #Ajoute le nom de l'utilisateur à la liste des suggestions.
+                self.liste_suggestions.insert("end", utilisateur.nom)
+
+                nombre += 1
+
+                #Limite le nombre de suggestions à 5.
+                if nombre >= 5:
+                    break
+
+        if nombre > 0:
+
+            self.liste_suggestions.configure(height=nombre) #Ajuste la hauteur de la liste selon le nombre de suggestions.
+
+            self.liste_suggestions.pack(before=self.label_message, anchor="w", padx=45, pady=(0, 5)) #"Before"Place la liste des suggestions avant self.label_message verticalement donc plus haut ds la page.
+        else:
+            self.liste_suggestions.pack_forget() #Cache la liste si aucune suggestion n'est trouvée.
+
+    #Sélectionne un user parmi les suggestions.
+    def selectionner_suggestion(self, evenement):
+
+        #Récupère la position de la suggestion sélectionnée.
+        selection = self.liste_suggestions.curselection() #La méthode curselection() de l'objet tk.Listbox récupère l'indice de la suggestion sélectionnée sous forme de tuple.
+
+        if len(selection) == 0:
+            return
+
+        #Récupère le nom de l'utilisateur sélectionné.
+        nom = self.liste_suggestions.get(selection[0])
+
+        #Remplace le texte de la recherche par le nom sélectionné.
+        self.champ_recherche.delete(0, "end")
+        self.champ_recherche.insert(0, nom)
+
+        #Cache les suggestions.
+        self.liste_suggestions.pack_forget()
+
+        #Recherche automatiquement ce user.
+        self.rechercher_utilisateur()
+
+    #Rechercher un utilisateur et préparation de ses périodes dispo.
+    def rechercher_utilisateur(self):
+
+        #Récupère le nom écrit dans le champ de recherche.
+        nom = self.champ_recherche.get().strip() #strip() retire les espaces au début et à la fin du nom.
+
+        #Cache les suggestions lorsque une recherche est faite.
+        self.liste_suggestions.pack_forget()
+
+        #Réinitialise le bilan.
+        self.mettre_a_jour_bilan()
+
+        #Recherche l'utilisateur sans tenir compte des majuscules.
+        for utilisateur in self.collection.utilisateurs.values():
+            if utilisateur.nom.lower() == nom.lower():
+                self.utilisateur = utilisateur
+                break
+
+        #Vérifie si un utilisateur a été trouvé.
+        if self.utilisateur is None:
+            self.label_message.configure(text="Utilisateur introuvable.", text_color="red")
+            return
+
+        #Récupère les années dispo.
+        annees = self.bilan.annees_disponibles(self.utilisateur)
+
+        if len(annees) == 0:
+            self.label_message.configure(text="Aucune écoute disponible pour cet utilisateur.", text_color="red")
+            return
+
+        valeurs = []
+
+        #Convertit les années en chaine de caracteres.
+        for annee in annees:
+            valeurs.append(str(annee))
+
+        #Met à jour le menu des années.
+        self.menu_annee.configure(values=valeurs, state="normal")
+
+        #Sélectionne la première année dispo.
+        self.menu_annee.set(valeurs[0])
+
+        #Efface le message d'erreur.
+        self.label_message.configure(text="", text_color="black")
+
+        #Affiche le bilan de la première période dispo.
+        self.changer_annee(valeurs[0])
+
+    #Calcul et affcihe les stats de la période sélectionné.
+    def afficher_bilan(self):
+
+        #Vérifie si un user est sélectionné.
+        if self.utilisateur is None:
+            return
+
+        #Récupère les écoutes de la période sélectionné.
+        self.ecoutes = self.bilan.filtrer_ecoutes(self.utilisateur, self.annee, self.mois)
+
+        #Récupère le dictionnaire des stats.
+        statistiques = self.bilan.calculer_statistiques(self.ecoutes)
+
+        #Affiche le nombre d'écoutes.
+        self.label_ecoutes.configure(text=str(statistiques["nombre_ecoutes"]))
+
+        #Affiche le nom de l'utilisateur dans le titre.
+        self.titre.configure(text="MusicStats Wrapped de " + self.utilisateur.nom)
+
+        #Affiche le nom de la période dans le sous-titre.
+        if self.type_bilan == "Annuel":
+            self.sous_titre.configure(text="Bilan annuel - " + str(self.annee))
+        else:
+            self.sous_titre.configure(text="Bilan mensuel - " + str(self.annee) + " / " + str(self.mois))
+
+        #Affiche le nombre de minutes avec 2 décimales.
+        self.label_minutes.configure(text=str(round(statistiques["nombre_minutes"], 2)))
+
+        #Affiche le nombre d'artistes différents.
+        self.label_artistes.configure(text=str(statistiques["nombre_artistes"]))
+        
+        #Affiche les nombre de chansons différentes.
+        self.label_chansons.configure(text=str(statistiques["nombre_chansons"]))
+
+        #Met à jour les graph de la période.
+        self.afficher_graphiques()
+
+        #Met à jour les 3 classements de la période.
+        self.afficher_classements()
+
+        #Active le bouton pour exporter si la période contient des écoutes.
+        if len(self.ecoutes) > 0:
+            self.bouton_export.configure(state="normal")
+        else:
+            self.bouton_export.configure(state="disabled")
 
     #Affiche les graphiques des artistes et chansons préférés.
     def afficher_graphiques(self):
